@@ -5,9 +5,11 @@
   "name": "mejorproject-1-airbnb",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+  "main": "app.js",
+  "scripts":{
+    "install":"npm install --legacy-peer-deps",
+    "start":"node init/index.js",
+    "test":"echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
   "author": "",
