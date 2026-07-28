@@ -1,12 +1,12 @@
-if(process.env.NODE_ENV !="production"){
-  require('dotenv').config();
-}
+const path = require("path");
 
+if (process.env.NODE_ENV !== "production") {
+  require("dotenv").config({ path: path.join(__dirname, ".env") });
+}
 
 const express = require('express');
 const app = express();
 const mongoose = require("mongoose");
-const path = require ("path");
 const dbUrl = process.env.ATLASDB_URL;
 const methodOverride = require ("method-override");
 const ejsMate = require ("ejs-mate");
@@ -26,24 +26,13 @@ const userRouter = require("./routes/user.js");
 
 const cookie = require('express-session/session/cookie.js');
 
-main()
-.then(()=>{
-    console.log("connected to DB")
-})
-.catch((err)=>{
-    console.log(err)
-})
-async function main (){
-    await mongoose.connect(dbUrl);
-}
-
 app.set("view engine", "ejs");
-app.set ("views",path.join(__dirname, "views"));
+app.set("views", path.join(__dirname, "..", "frontend", "views"));
 app.use(express.urlencoded({extended: true}))
 app.use (methodOverride("_method"));
 app.engine('ejs' , ejsMate);
 app.set("layout", "layouts/boilerplate");
-app.use (express.static(path.join(__dirname, "/public")));
+app.use(express.static(path.join(__dirname, "..", "frontend", "public")));
 
 
 const store = MongoStore.create({
@@ -53,8 +42,8 @@ const store = MongoStore.create({
     },
     touchAfter: 24 * 3600,
 })
-store.on("error",()=>{
-   console.log ("error in MOngo session store", err1);
+store.on("error", (error) => {
+   console.error("MongoDB session store error:", error.message);
 });
 
 const sessionOptions = {
@@ -91,6 +80,10 @@ app.use((req, res, next)=>{
     next();
 })
 
+app.get("/health", (req, res) => {
+    res.status(200).json({ status: "ok" });
+});
+
 
 //demo route
 // app.get("/demouser",async (req, res)=>{
@@ -120,6 +113,18 @@ app.use((err, req, res, next)=>{
     // res.status(statusCode).send(message);
 });
 
-app.listen(8080, ()=>{
-    console.log("server is listenin to port 8080");
-});
+async function startServer() {
+    try {
+        await mongoose.connect(dbUrl);
+        console.log("Connected to DB");
+        const port = process.env.PORT || 8080;
+        app.listen(port, () => {
+            console.log(`Server is listening on port ${port}`);
+        });
+    } catch (error) {
+        console.error("Unable to connect to MongoDB:", error.message);
+        process.exitCode = 1;
+    }
+}
+
+startServer();
